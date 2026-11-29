@@ -21,7 +21,7 @@ func main() {
 		}
 		return scanner.Text(), true
 	}
-	tools := []tools.ToolDefinition{}
+	tools := []tools.ToolDefinition{tools.ReadFileDefinition, tools.ListFilesDefinition, tools.EditFileDefinition}
 
 	agent := NewAgent(&client, getUserMessage, tools)
 	err := agent.Run(context.TODO())
