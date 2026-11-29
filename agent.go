@@ -32,7 +32,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	readUserInput := true
 	for {
 		if readUserInput {
-			fmt.Print("\\u001b[94mYou\\u001b[0m: ")
+			fmt.Print("\x1b[94mYou\x1b[0m: ")
 			userInput, ok := a.getUserMessage()
 			if !ok {
 				break
@@ -52,12 +52,17 @@ func (a *Agent) Run(ctx context.Context) error {
 		for _, content := range message.Content {
 			switch content.Type {
 			case "text":
-				fmt.Printf("\\u001b[92mAnthropic\\u001b[0m: %s\\n", content.Text)
-			case "tool_result":
-				result := a.executeTool(content.ID, content.Name, content.Input)
+				fmt.Printf("\x1b[92mAnthropic\x1b[0m: %s\n", content.Text)
+			case "tool_use":
+				toolUse := content.AsToolUse()
+				var rawInput json.RawMessage
+				if len(toolUse.Input) > 0 {
+					rawInput = json.RawMessage(toolUse.Input)
+				}
+				result := a.executeTool(toolUse.ID, toolUse.Name, rawInput)
 				toolResults = append(toolResults, result)
 			default:
-				fmt.Printf("Unknown content type: %s\\n", content.Type)
+				fmt.Printf("Unknown content type: %s\n", content.Type)
 			}
 		}
 		if len(toolResults) == 0 {
@@ -85,7 +90,7 @@ func (a *Agent) executeTool(id, name string, input json.RawMessage) anthropic.Co
 		return anthropic.NewToolResultBlock(id, "tool not found", true)
 	}
 
-	fmt.Printf("\\u001b[92mtool\\u001b[0m: %s(%s)\n", name, input)
+	fmt.Printf("\x1b[92mtool\x1b[0m: %s(%s)\n", name, input)
 	response, err := toolDef.Function(input)
 	if err != nil {
 		return anthropic.NewToolResultBlock(id, err.Error(), true)
@@ -105,9 +110,10 @@ func (a *Agent) runInference(ctx context.Context, conversation []anthropic.Messa
 		})
 	}
 	message, err := a.client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:        anthropic.Model("claude-sonnet-4-5"),
-		MaxTokens:    int64(1024),
-		Messages: conversation,
+		Model:     anthropic.Model("claude-sonnet-5-5"),
+		MaxTokens: int64(4096),
+		Tools:     anthropicTools,
+		Messages:  conversation,
 	})
 	return message, err
 }

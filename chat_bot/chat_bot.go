@@ -67,7 +67,7 @@ func (a *Agent) runInference(ctx context.Context, conversation []anthropic.Messa
 		})
 	}
 	message, err := a.client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:        anthropic.Model("claude-sonnet-4-5"),
+		Model:        anthropic.Model("claude-sonnet-5-5"),
 		MaxTokens:    int64(1024),
 		Messages: conversation,
 	})
